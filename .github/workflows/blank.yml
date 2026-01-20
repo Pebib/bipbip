@@ -1,0 +1,63 @@
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.options import Options
+import time
+import os
+
+LOGIN_URL = "https://iguana.lifecell.com.ua/login"
+BASE_URL = "https://iguana.lifecell.com.ua/new/landing/customer-account/"
+
+INPUT_FILE = "input.txt"
+OUTPUT_FILE = "saved.txt"
+
+options = Options()
+options.add_argument("--start-maximized")
+
+driver = webdriver.Chrome(options=options)
+driver.get(LOGIN_URL)
+
+print("===================================")
+print("УВІЙДИ ВРУЧНУ (логін + SMS)")
+print("ПІСЛЯ ПОВНОГО ВХОДУ НАТИСНИ ENTER")
+print("===================================")
+input()
+
+if not os.path.exists(INPUT_FILE):
+    print("❌ Немає input.txt")
+    input("ENTER для виходу")
+    exit()
+
+with open(INPUT_FILE, "r", encoding="utf-8") as f:
+    numbers = f.readlines()
+
+saved = open(OUTPUT_FILE, "w", encoding="utf-8")
+
+for number in numbers:
+    msisdn = number.strip()
+    if not msisdn:
+        continue
+
+    driver.get(BASE_URL + msisdn)
+    time.sleep(3)
+
+    try:
+        tariff = driver.find_element(
+            By.XPATH,
+            "//td[contains(text(),'Тариф')]/following-sibling::td"
+        ).text.strip()
+
+        print(f"{msisdn} → {tariff}")
+
+        if tariff != "NONE":
+            saved.write(msisdn + "\n")
+            print("✔ ЗБЕРЕЖЕНО")
+
+    except:
+        print(f"❌ Помилка: {msisdn}")
+
+saved.close()
+driver.quit()
+
+print("ГОТОВО. РЕЗУЛЬТАТ У saved.txt")
+input("ENTER для виходу")
+
